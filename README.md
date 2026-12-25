@@ -7,6 +7,16 @@ Button prompts in **Mercenaries 2: World in Flames** (PC) that show the key or b
 - Follows your own key and button bindings.
 - Switches when you change device.
 
+![The same five hijack prompts with keyboard, PlayStation and Xbox icons](docs/hijack.jpg)
+
+Hijack prompts: keyboard, PlayStation, Xbox.
+
+![An Exit prompt showing Q, Y and triangle](docs/exit.jpg)
+
+The same door prompt with Use rebound to Q, on an Xbox controller, and with PlayStation icons.
+
+![A Drive Veloce prompt beside a car, showing the triangle button](docs/drive.jpg)
+
 ## Install
 
 1. Download the zip from Releases and add it to the Modkit.
