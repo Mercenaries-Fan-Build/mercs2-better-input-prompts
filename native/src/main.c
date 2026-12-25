@@ -27,6 +27,7 @@ enum {
 
 static IconMode g_mode = ICONS_AUTO;
 static uint8_t* const* g_record;       /* the game's pointer to the record */
+static const uint8_t* g_menu;          /* the game's "a menu has the keyboard" byte */
 static void* g_lua_global;             /* the global state g_callback belongs to */
 static int g_callback;
 static DWORD g_last_check;
@@ -42,6 +43,7 @@ static int ReadState(InputState* in) {
     memset(in, 0, sizeof(*in));
     in->last_used = *(const int*)(rec + REC_LAST_USED);
     memcpy(in->keys, rec + REC_KEYS, sizeof(in->keys));
+    in->menu = g_menu && *g_menu;
     /* The player is always on the first pad. */
     if (*(const int*)(rec + REC_PAD_COUNT) > 0) {
         pad = rec + REC_PAD_0;
@@ -109,7 +111,7 @@ static int ShowTextIcons(void* L) {
 
 static void* GlobalOf(void* L) { return *(void**)((uint8_t*)L + 0x10); }
 
-/* InputPrompts.OnChange(fn): call fn whenever an icon changes: another device, or a new binding. */
+/* InputPrompts.OnChange(fn): call fn whenever an icon changes: another device, a new binding, or a menu. */
 static int OnChange(void* L) {
     int ref = m2_lua_ref(L, 1);
     if (!ref) {
@@ -152,6 +154,7 @@ static void OnTick(void* L, void* ud) {
                 in.xinput ? " (XInput)" : "", in.layout);
     else
         m2_logf("last used %d; no pad", in.last_used);
+    if (in.menu) m2_logf("  in a menu");
     for (i = 1; i <= 24; i++)
         if (resolve_icon(&in, g_mode, i, &icon)) m2_logf("  control %d: %s", i, icon.name);
 
@@ -200,6 +203,15 @@ static uint8_t* const* FindRecord(void) {
     return (uint8_t* const*)(uintptr_t)p;
 }
 
+static const uint8_t* FindMenuFlag(void) {
+    size_t size;
+    const uint8_t* code = GameCode(&size);
+    uint32_t p = find_menu_flag(code, size);
+    if (p) m2_logf("menu flag 0x%08lX", (unsigned long)p);
+    else m2_logf("ERROR: this game build's menu flag was not found; menus show the keys of the game's controls");
+    return (const uint8_t*)(uintptr_t)p;
+}
+
 static int HookText(void) {
     TextCode found;
     size_t size;
@@ -229,6 +241,7 @@ static DWORD WINAPI Install(LPVOID unused) {
         m2_logf("FATAL: this game build's input record was not found; hijacks keep the game's icons");
         return 0;
     }
+    g_menu = FindMenuFlag();
     g_text_ready = HookText();
     if (!m2_lua_on_tick(OnTick, NULL) || !m2_lua_add_namespace("InputPrompts", LIB))
         m2_logf("FATAL: %s", m2_lua_last_error());
