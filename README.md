@@ -48,3 +48,8 @@ The icons in `src/icons` are drawn by the program in `art/`. To redraw them:
 ```sh
 cargo run --release --manifest-path art/Cargo.toml
 ```
+
+## Release
+
+Run the **Release** workflow from the Actions tab with a version such as `0.1.0`, without a leading `v`. It sets that
+version in `manifest.yaml` and the plugin, then publishes the Shipment zip and `better_input_prompts.asi`.
