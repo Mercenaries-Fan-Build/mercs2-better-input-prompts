@@ -5,7 +5,7 @@ format: 2
 shipment:
   name: better-input-prompts
   title: Better Input Prompts
-  version: 0.1.0
+  version: 0.1.1
   target: retail
   authors: [Mercenaries Fan Build]
   description: >-
