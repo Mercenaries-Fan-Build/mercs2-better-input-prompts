@@ -2,20 +2,22 @@
 
 Button prompts in **Mercenaries 2: World in Flames** (PC) that show the key or button you actually have to press.
 
-- Covers vehicle hijacks and prompts in text, such as entering a vehicle or using a door.
+- Covers vehicle hijacks, the satellite targeting minigame, and prompts in text such as entering a vehicle or using a door.
 - Keyboard and mouse, PlayStation and Xbox icons.
 - Follows your own key and button bindings.
 - Switches when you change device.
 
-![The same five hijack prompts with keyboard, PlayStation and Xbox icons](docs/hijack.jpg)
+### Keyboard and mouse
 
-Hijack prompts: keyboard, PlayStation, Xbox.
+![Keyboard and mouse icons in text prompts, a tank hijack and satellite targeting](docs/keyboard.jpg)
 
-![An Exit prompt showing Q, Y and triangle](docs/exit.jpg)
+### PlayStation
 
-The same door prompt with Use rebound to Q, on an Xbox controller, and with PlayStation icons.
+![PlayStation icons in the same prompts](docs/playstation.jpg)
 
-![A Drive Veloce prompt beside a car, showing the triangle button](docs/drive.jpg)
+### Xbox
+
+![Xbox icons in the same prompts](docs/xbox.jpg)
 
 ## Install
 
