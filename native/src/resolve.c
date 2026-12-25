@@ -107,10 +107,18 @@ static void key_icon(int32_t key, Icon* out) {
     }
 }
 
+/* What a menu takes from the keyboard: the arrows, for the d-pad and the left stick alike, Space (or Enter) for
+ * Jump, which confirms, and Escape for Melee, which cancels. 0 where the binding is shown. */
+static const uint8_t MENU_KEY[13] = { 0, 0xC8, 0xD0, 0xCB, 0xCD, 0, 0x39, 0, 0x01, 0xCB, 0xCD, 0xC8, 0xD0 };
+
 int resolve_icon(const InputState* in, IconMode mode, int control, Icon* out) {
     int row, slot;
     if (control < 1 || control > 24) return 0;
     if (mode == ICONS_KEYBOARD || (mode == ICONS_AUTO && in->last_used == 0)) {
+        if (in->menu && control < (int)sizeof(MENU_KEY) && MENU_KEY[control]) {
+            key_icon(MENU_KEY[control], out);
+            return 1;
+        }
         for (row = 0; row < KEY_ROWS && ROW_CONTROL[row] != control; row++) {}
         if (row == KEY_ROWS) return 0;
         key_icon(in->keys[row][0] ? in->keys[row][0] : in->keys[row][1], out);
@@ -201,6 +209,19 @@ uint32_t find_record_pointer(const uint8_t* code, size_t size, int* hits) {
         if (*hits && p != found) return 0;
         found = p;
         ++*hits;
+    }
+    return found;
+}
+
+uint32_t find_menu_flag(const uint8_t* code, size_t size) {
+    /* cmp [flag], bl; push esi; push edi; mov [esp+0x10], ecx; jz +0x16: the game state's update */
+    static const uint8_t AFTER[] = { 0x56, 0x57, 0x89, 0x4C, 0x24, 0x10, 0x74, 0x16 };
+    uint32_t found = 0;
+    size_t i;
+    for (i = 0; i + 6 + sizeof(AFTER) <= size; i++) {
+        if (code[i] != 0x38 || code[i + 1] != 0x1D || memcmp(code + i + 6, AFTER, sizeof(AFTER)) != 0) continue;
+        if (found) return 0;
+        memcpy(&found, code + i + 2, 4);
     }
     return found;
 }
