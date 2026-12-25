@@ -36,6 +36,10 @@ contributions:
     target: mrxguihudactionhijack
     append: src/lua/better_input_prompts.lua
 
+  - kind: patch_lua
+    target: mrxguisatellite
+    append: src/lua/satellite_prompt.lua
+
   # icons: begin (written by art/)
   - { kind: add_texture, name: qte_key_001, image: src/icons/qte_key_001.png }
   - { kind: add_texture, name: qte_key_002, image: src/icons/qte_key_002.png }
