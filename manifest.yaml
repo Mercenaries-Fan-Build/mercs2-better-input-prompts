@@ -40,6 +40,14 @@ contributions:
     target: mrxguisatellite
     append: src/lua/satellite_prompt.lua
 
+  - kind: patch_lua
+    target: mrxguidialogbox
+    append: src/lua/menu_prompt.lua
+
+  - kind: patch_lua
+    target: mrxguinumericbox
+    append: src/lua/menu_prompt.lua
+
   # icons: begin (written by art/)
   - { kind: add_texture, name: qte_key_001, image: src/icons/qte_key_001.png }
   - { kind: add_texture, name: qte_key_002, image: src/icons/qte_key_002.png }

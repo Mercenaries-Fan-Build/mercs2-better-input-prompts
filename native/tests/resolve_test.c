@@ -146,6 +146,17 @@ static void glyphs(void) {
     GLYPH(&in, ICONS_AUTO, 12, ""); GLYPH(&in, ICONS_AUTO, 15, "");
     GLYPH(&in, ICONS_AUTO, -1, ""); GLYPH(&in, ICONS_AUTO, 28, "");
     in.keys[USE][0] = 0x10; GLYPH(&in, ICONS_AUTO, 3, "qti_key_010");
+    GLYPH(&in, ICONS_AUTO, 18, "qti_key_011"); GLYPH(&in, ICONS_AUTO, 19, "qti_key_01f");
+    /* A menu: its own keys, whatever is bound. */
+    in.menu = 1; in.keys[JUMP][0] = 0x14; in.keys[FORWARD][0] = 0;
+    GLYPH(&in, ICONS_AUTO, 0, "qti_key_039"); GLYPH(&in, ICONS_AUTO, 1, "qti_key_001");
+    GLYPH(&in, ICONS_AUTO, 8, "qti_key_0c8 qti_key_0cb qti_key_0d0 qti_key_0cd");
+    GLYPH(&in, ICONS_AUTO, 16, "qti_key_0cb"); GLYPH(&in, ICONS_AUTO, 17, "qti_key_0cd");
+    GLYPH(&in, ICONS_AUTO, 18, "qti_key_0c8"); GLYPH(&in, ICONS_AUTO, 19, "qti_key_0d0");
+    GLYPH(&in, ICONS_AUTO, 24, "qti_key_0c8"); GLYPH(&in, ICONS_AUTO, 25, "qti_key_0d0");
+    GLYPH(&in, ICONS_AUTO, 26, "qti_key_0cd"); GLYPH(&in, ICONS_AUTO, 27, "qti_key_0cb");
+    GLYPH(&in, ICONS_AUTO, 3, "qti_key_010"); GLYPH(&in, ICONS_XBOX, 18, "qti_xbox_ls_up");
+    in.menu = 0; GLYPH(&in, ICONS_AUTO, 0, "qti_key_014");
     in = pad(1, 0, 0, 9, L9);
     GLYPH(&in, ICONS_AUTO, 3, "qti_xbox_y"); GLYPH(&in, ICONS_AUTO, 8, "qti_xbox_ls_move");
     GLYPH(&in, ICONS_AUTO, 9, "qti_xbox_rs_move"); GLYPH(&in, ICONS_AUTO, 13, "qti_xbox_start");
@@ -174,6 +185,8 @@ static void image(const char* path) {
     fclose(f);
     pe = b + u32(b + 60); s = pe + 24 + (pe[20] | pe[21] << 8);
     p = find_record_pointer(b + u32(s + 20), u32(s + 16), &hits);
+    printf("  menu flag 0x%08X\n", find_menu_flag(b + u32(s + 20), u32(s + 16)));
+    CHECK(find_menu_flag(b + u32(s + 20), u32(s + 16)) != 0);
     for (long o = 0; o + 250 < n; o += 4) {
         rows += !memcmp(b + o, ROWS, sizeof(ROWS)); slots += !memcmp(b + o, SLOTS, sizeof(SLOTS));
         for (i = 0; b[o] == 0x17 && i < 25; i++) { unsigned x; sscanf(L0 + 2 * i, "%2x", &x); if (b[o + i] != x) break; }

@@ -3,6 +3,7 @@
 Button prompts in **Mercenaries 2: World in Flames** (PC) that show the key or button you actually have to press.
 
 - Covers vehicle hijacks, the satellite targeting minigame, and prompts in text such as entering a vehicle or using a door.
+- In menus such as the wardrobe, shows the keys the game's menus use: the arrows, Space and Escape.
 - Keyboard and mouse, PlayStation and Xbox icons.
 - Follows your own key and button bindings.
 - Switches when you change device.

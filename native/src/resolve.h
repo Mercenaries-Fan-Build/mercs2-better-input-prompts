@@ -14,6 +14,7 @@ enum { KEY_ROWS = 24, PAD_SLOTS = 25 };
 typedef struct {
     int last_used;                /* 0 keyboard and mouse, otherwise a pad */
     int32_t keys[KEY_ROWS][2];    /* per action row: the main key and the alternate, 0 for none */
+    int menu;                     /* a menu is open: the keyboard has the menus' own keys, whatever is bound */
     int has_pad;                  /* the fields below describe a pad */
     int xinput;                   /* the pad is an XInput one */
     uint16_t vendor, product;
@@ -34,6 +35,10 @@ int resolve_icon(const InputState* in, IconMode mode, int control, Icon* out);
  * [eax+0x3B4], -1`, the test of Gui.IsXboxController. Counts the sites in *hits; 0 when there is none or
  * they do not all read one pointer. */
 uint32_t find_record_pointer(const uint8_t* code, size_t size, int* hits);
+
+/* Find the byte LTILibName.ChangeShellState sets while a menu has the keyboard, in `size` bytes of code. 0 unless
+ * exactly one place in the code matches. */
+uint32_t find_menu_flag(const uint8_t* code, size_t size);
 
 /* The control glyphs of the game's text fonts, U+E000 to U+E01B: what `[action]`, `[reload]` ... become. */
 enum { GLYPHS = 28, GLYPH_ICONS = 4 };
