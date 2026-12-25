@@ -1,0 +1,203 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version, X.Y.Z (no leading v)"
+        required: true
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+# Same pin as lint.yml.
+env:
+  QM_VERSION: v1.25.0
+
+jobs:
+  stamp-and-release:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+
+      - name: Normalise and validate the version
+        id: v
+        run: |
+          set -euo pipefail
+          VERSION="${{ inputs.version }}"
+          VERSION="${VERSION#v}"
+          case "$VERSION" in
+            [0-9]*.[0-9]*.[0-9]*) ;;
+            *) echo "::error::'$VERSION' is not an X.Y.Z version"; exit 1 ;;
+          esac
+          if git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" >/dev/null 2>&1; then
+            echo "::error::tag v$VERSION already exists — pick a new version"; exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Stamp shipment.version in manifest.yaml
+        run: |
+          set -euo pipefail
+          VERSION="${{ steps.v.outputs.version }}"
+          sed -i "0,/^[[:space:]]*version:/s/^\([[:space:]]*\)version:.*/\1version: $VERSION/" manifest.yaml
+          got=$(sed -n 's/^[[:space:]]*version:[[:space:]]*\([^[:space:]#]*\).*/\1/p' manifest.yaml | head -1)
+          [ "$got" = "$VERSION" ] || { echo "::error::stamp failed — manifest reads '$got'"; exit 1; }
+
+      - name: Install the 32-bit MinGW cross-compiler
+        run: sudo apt-get update && sudo apt-get install -y gcc-mingw-w64-i686
+
+      - name: Fetch the pinned m2-sdk release and build the plugin
+        run: |
+          set -euo pipefail
+          scripts/fetch-sdk.sh
+          make -C native verify test
+
+      - name: Install qm
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo=Mercenaries-Fan-Build/mercs2-wad-simulator
+          asset=qm-linux-x86_64
+
+          # Read the release's recorded sha256 before downloading, then verify the bytes against it.
+          want=$(gh api "repos/$repo/releases/tags/$QM_VERSION" \
+            --jq ".assets[] | select(.name == \"$asset\") | .digest")
+          if [ -z "$want" ]; then
+            echo "::error::$asset is not in $QM_VERSION — check the version pin in this workflow"
+            exit 1
+          fi
+          want=${want#sha256:}
+
+          gh release download "$QM_VERSION" --repo "$repo" --pattern "$asset" --output qm
+          got=$(sha256sum qm | cut -d' ' -f1)
+          if [ "$want" != "$got" ]; then
+            echo "::error::$asset failed verification — expected $want, got $got"
+            exit 1
+          fi
+          echo "qm $QM_VERSION verified: $got"
+          chmod +x qm
+
+      # The Shipment must lint clean before it is packaged; lint reads the built plugin.
+      - name: Lint this Shipment
+        run: ./qm lint .
+
+      - name: Package the shipment source tree (with the built plugin)
+        id: pkg
+        run: |
+          set -euo pipefail
+          ASSET="mercs2-better-input-prompts-v${{ steps.v.outputs.version }}.zip"
+          test -f src/better_input_prompts.asi || { echo "::error::plugin not built — refusing to package"; exit 1; }
+          zip -r "$ASSET" manifest.yaml src native scripts README.md LICENSE -x 'native/build/*'
+          unzip -l "$ASSET" | grep -q 'src/better_input_prompts.asi' || { echo "::error::asset is missing the plugin"; exit 1; }
+          echo "asset=$ASSET" >> "$GITHUB_OUTPUT"
+
+      - name: Commit the stamp, tag it, and cut the release with the asset attached
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          VERSION="${{ steps.v.outputs.version }}"
+          ASSET="${{ steps.pkg.outputs.asset }}"
+          BRANCH="${{ github.event.repository.default_branch }}"
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet -- manifest.yaml; then
+            echo "manifest already at $VERSION — tagging the current commit"
+          else
+            git add manifest.yaml
+            git commit -m "CI: stamp manifest version to $VERSION for release v$VERSION"
+            git push origin "HEAD:$BRANCH"
+          fi
+          git tag "v$VERSION"
+          git push origin "v$VERSION"
+          gh release create "v$VERSION" --title "v$VERSION" --generate-notes \
+            --target "$(git rev-parse HEAD)" "$ASSET"
+
+  guard-and-attach:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: manifest.yaml version must equal the tag
+        id: v
+        run: |
+          set -euo pipefail
+          TAG="${GITHUB_REF_NAME#v}"
+          MAN=$(sed -n '/^shipment:/,/^contributions:/p' manifest.yaml \
+            | sed -n 's/^[[:space:]]*version:[[:space:]]*\([^[:space:]#]*\).*/\1/p' | head -1)
+          if [ "$TAG" != "$MAN" ]; then
+            echo "::error::tag v$TAG but manifest.yaml says $MAN. Use the dispatch path, or bump manifest.yaml to $TAG before tagging."
+            exit 1
+          fi
+          echo "version=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Install the 32-bit MinGW cross-compiler
+        run: sudo apt-get update && sudo apt-get install -y gcc-mingw-w64-i686
+
+      - name: Fetch the pinned m2-sdk release and build the plugin
+        run: |
+          set -euo pipefail
+          scripts/fetch-sdk.sh
+          make -C native verify test
+
+      - name: Install qm
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo=Mercenaries-Fan-Build/mercs2-wad-simulator
+          asset=qm-linux-x86_64
+
+          # Read the release's recorded sha256 before downloading, then verify the bytes against it.
+          want=$(gh api "repos/$repo/releases/tags/$QM_VERSION" \
+            --jq ".assets[] | select(.name == \"$asset\") | .digest")
+          if [ -z "$want" ]; then
+            echo "::error::$asset is not in $QM_VERSION — check the version pin in this workflow"
+            exit 1
+          fi
+          want=${want#sha256:}
+
+          gh release download "$QM_VERSION" --repo "$repo" --pattern "$asset" --output qm
+          got=$(sha256sum qm | cut -d' ' -f1)
+          if [ "$want" != "$got" ]; then
+            echo "::error::$asset failed verification — expected $want, got $got"
+            exit 1
+          fi
+          echo "qm $QM_VERSION verified: $got"
+          chmod +x qm
+
+      # The Shipment must lint clean before it is packaged; lint reads the built plugin.
+      - name: Lint this Shipment
+        run: ./qm lint .
+
+      - name: Package the shipment source tree (with the built plugin)
+        id: pkg
+        run: |
+          set -euo pipefail
+          ASSET="mercs2-better-input-prompts-v${{ steps.v.outputs.version }}.zip"
+          test -f src/better_input_prompts.asi || { echo "::error::plugin not built — refusing to package"; exit 1; }
+          zip -r "$ASSET" manifest.yaml src native scripts README.md LICENSE -x 'native/build/*'
+          unzip -l "$ASSET" | grep -q 'src/better_input_prompts.asi' || { echo "::error::asset is missing the plugin"; exit 1; }
+          echo "asset=$ASSET" >> "$GITHUB_OUTPUT"
+
+      - name: Create the release if absent, or attach the asset to an existing one
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="${GITHUB_REF_NAME}"
+          ASSET="${{ steps.pkg.outputs.asset }}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$ASSET" --clobber
+          else
+            gh release create "$TAG" --title "$TAG" --generate-notes "$ASSET"
+          fi
