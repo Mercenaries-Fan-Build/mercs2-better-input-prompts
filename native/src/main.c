@@ -241,7 +241,7 @@ BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID reserved) {
     DisableThreadLibraryCalls(inst);
     if (!m2_abi_ok()) return FALSE;
     m2_log_init(inst);
-    m2_logf("Better Input Prompts, m2 %s", m2_version_string());
+    m2_logf("Better Input Prompts " PLUGIN_VERSION ", m2 %s", m2_version_string());
     /* Off the loader lock: m2_lua_install waits, and attaches detours. */
     CreateThread(NULL, 0, Install, NULL, 0, NULL);
     return TRUE;
